@@ -4,7 +4,10 @@ import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import '../models/diary_entry.dart';
 import '../helpers/database_helper.dart';
 import '../helpers/photo_helper.dart';
+import '../helpers/audio_helper.dart';
 import 'widgets/photo_field.dart';
+// import 'widgets/soundtrack_field.dart';
+// import 'widgets/voice_memo_field.dart';
 import 'home_page.dart' show WidgetService;
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
@@ -222,9 +225,10 @@ class _CalendarPageState extends State<CalendarPage> {
     // La foto già presente va riproposta, altrimenti salvare la giornata la
     // farebbe sparire.
     String? photoFileName = existing?.photoPath;
-    // Se l'utente la sostituisce o la rimuove, il file vecchio va cancellato
-    // solo a salvataggio confermato: annullando il dialog deve restare.
     String? photoToDelete;
+    String? songTitle = existing?.songTitle;
+    String? audioFileName = existing?.audioPath;
+    String? audioToDelete;
 
     showDialog(
       context: context,
@@ -471,6 +475,46 @@ class _CalendarPageState extends State<CalendarPage> {
                                 photoFileName = null;
                               }),
                             ),
+
+                            /*
+                            const SizedBox(height: 16),
+
+                            // Canzone del giorno
+                            Text(
+                              l10n.soundtrackTitle,
+                              style: const TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w500),
+                            ),
+                            const SizedBox(height: 8),
+                            SoundtrackField(
+                              initialValue: songTitle,
+                              onChanged: (val) {
+                                setStateDialog(() => songTitle = val);
+                              },
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // Memo vocale
+                            Text(
+                              l10n.voiceMemoTitle,
+                              style: const TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w500),
+                            ),
+                            const SizedBox(height: 8),
+                            VoiceMemoField(
+                              fileName: audioFileName,
+                              dateKey: _getDateKey(date),
+                              onRecorded: (picked) => setStateDialog(() {
+                                audioToDelete ??= audioFileName;
+                                audioFileName = picked;
+                              }),
+                              onRemoved: () => setStateDialog(() {
+                                audioToDelete ??= audioFileName;
+                                audioFileName = null;
+                              }),
+                            ),
+                            */
                           ],
                         ),
                       ),
@@ -491,9 +535,6 @@ class _CalendarPageState extends State<CalendarPage> {
                         children: [
                           OutlinedButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            // Contornato come gli altri comandi del dialog,
-                            // ma in tono secondario: annullare non è l'azione
-                            // da mettere in evidenza accanto al salvataggio.
                             style: OutlinedButton.styleFrom(
                               foregroundColor:
                                   theme.colorScheme.onSurfaceVariant,
@@ -509,32 +550,30 @@ class _CalendarPageState extends State<CalendarPage> {
                           ),
                           const SizedBox(width: 12),
                           FilledButton(
-                            // Spento finché manca la parola, come in home:
-                            // mostra da sé che manca qualcosa invece di
-                            // accettare il tocco e poi rimproverare.
                             onPressed: keyword.trim().isEmpty
                                 ? null
                                 : () async {
-                                    await _saveEntry(date, selectedRating,
-                                        selectedEmoji, keyword, photoFileName);
-                                    // Solo ora il file vecchio è davvero orfano.
+                                    await _saveEntry(
+                                        date,
+                                        selectedRating,
+                                        selectedEmoji,
+                                        keyword,
+                                        photoFileName,
+                                        songTitle,
+                                        audioFileName);
+                                    // Solo ora i file vecchi sono davvero orfani.
                                     if (photoToDelete != null &&
                                         photoToDelete != photoFileName) {
                                       await PhotoHelper.delete(photoToDelete!);
+                                    }
+                                    if (audioToDelete != null &&
+                                        audioToDelete != audioFileName) {
+                                      await AudioHelper.delete(audioToDelete);
                                     }
                                     if (context.mounted) {
                                       Navigator.of(context).pop();
                                     }
                                   },
-                            // Colore stabile, non quello del voto.
-                            //
-                            // Prima usava `_getRatingColor(selectedRating)`:
-                            // con voti bassi il pulsante diventava rosso, e un
-                            // "Salva" rosso legge come un'azione distruttiva;
-                            // con voti 6-7 diventava giallo, e il testo bianco
-                            // sopra era quasi illeggibile. Il colore del voto
-                            // resta dov'è informativo — il riquadro accanto al
-                            // cursore — e non dove è un comando.
                             style: FilledButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 24, vertical: 14),
@@ -559,8 +598,14 @@ class _CalendarPageState extends State<CalendarPage> {
     );
   }
 
-  Future<void> _saveEntry(DateTime date, int rating, String emoji,
-      String keyword, String? photoPath) async {
+  Future<void> _saveEntry(
+      DateTime date,
+      int rating,
+      String emoji,
+      String keyword,
+      String? photoPath,
+      String? songTitle,
+      String? audioPath) async {
     final l10n = AppLocalizations.of(context)!;
     try {
       final dateKey = _getDateKey(date);
@@ -574,6 +619,10 @@ class _CalendarPageState extends State<CalendarPage> {
         keyword: keyword.isNotEmpty ? keyword : null,
         slancio: existingEntry?.slancio ?? false,
         photoPath: photoPath,
+        songTitle: songTitle != null && songTitle.trim().isNotEmpty
+            ? songTitle.trim()
+            : null,
+        audioPath: audioPath,
       );
 
       if (existingEntry?.id != null) {
@@ -931,6 +980,19 @@ class _CalendarPageState extends State<CalendarPage> {
                   ),
                 ),
               ],
+              /*
+              // Canzone del giorno, se presente
+              if (entry.songTitle != null &&
+                  entry.songTitle!.trim().isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SoundtrackDisplay(songTitle: entry.songTitle!),
+              ],
+              // Memo vocale, se presente
+              if (entry.audioPath != null) ...[
+                const SizedBox(height: 16),
+                VoiceMemoPlayer(fileName: entry.audioPath!),
+              ],
+              */
               // Foto del giorno, se c'è. Toccandola si apre a schermo intero.
               if (entry.photoPath != null) ...[
                 const SizedBox(height: 20),

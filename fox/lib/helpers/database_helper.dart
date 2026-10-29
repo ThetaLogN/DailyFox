@@ -23,7 +23,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -55,6 +55,22 @@ class DatabaseHelper {
         );
       }
     }
+
+    if (oldVersion < 4) {
+      final columns = await db.rawQuery('PRAGMA table_info(diary_entries)');
+      final columnNames = columns.map((col) => col['name']).toList();
+
+      if (!columnNames.contains('song_title')) {
+        await db.execute(
+          'ALTER TABLE diary_entries ADD COLUMN song_title TEXT',
+        );
+      }
+      if (!columnNames.contains('audio_path')) {
+        await db.execute(
+          'ALTER TABLE diary_entries ADD COLUMN audio_path TEXT',
+        );
+      }
+    }
   }
 
   Future _onCreate(Database db, int version) async {
@@ -66,7 +82,9 @@ class DatabaseHelper {
       keyword TEXT NOT NULL,
       date TEXT NOT NULL,
       slancio INTEGER NOT NULL DEFAULT 0,
-      photo_path TEXT
+      photo_path TEXT,
+      song_title TEXT,
+      audio_path TEXT
     )
   ''');
   }

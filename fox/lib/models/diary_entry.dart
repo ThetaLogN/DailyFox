@@ -14,6 +14,13 @@ class DiaryEntry {
   /// `PhotoHelper.resolve`.
   final String? photoPath;
 
+  /// Titolo o artista della canzone del giorno (Soundtrack).
+  final String? songTitle;
+
+  /// Nome del file del memo vocale del giorno, non il percorso completo.
+  /// Ricostruito a runtime con `AudioHelper.resolve`.
+  final String? audioPath;
+
   DiaryEntry({
     this.id,
     required this.rating,
@@ -22,6 +29,8 @@ class DiaryEntry {
     required this.date,
     required this.slancio,
     this.photoPath,
+    this.songTitle,
+    this.audioPath,
   });
 
   Map<String, dynamic> toMap() {
@@ -33,6 +42,8 @@ class DiaryEntry {
       'date': date,
       'slancio': slancio ? 1 : 0,
       'photo_path': photoPath,
+      'song_title': songTitle,
+      'audio_path': audioPath,
     };
   }
 
@@ -45,6 +56,9 @@ class DiaryEntry {
       date: map['date'],
       slancio: map['slancio'] == 1,
       photoPath: map['photo_path'],
+      songTitle: map['song_title'],
+      audioPath: map['audio_path'],
     );
   }
 }
+

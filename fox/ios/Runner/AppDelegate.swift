@@ -5,12 +5,20 @@ import WidgetKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  private var pluginsRegistered = false
+
+  func registerPluginsIfNeeded() {
+    guard !pluginsRegistered, window?.rootViewController is FlutterViewController else { return }
+    pluginsRegistered = true
+    GeneratedPluginRegistrant.register(with: self)
+  }
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     
-    GeneratedPluginRegistrant.register(with: self)
+    registerPluginsIfNeeded()
 
     if #available(iOS 10.0, *) {
       UNUserNotificationCenter.current().delegate = self
@@ -33,5 +41,37 @@ import WidgetKit
       return true
     }
     return super.application(app, open: url, options: options)
+  }
+}
+
+@objc class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions
+  ) {
+    guard scene is UIWindowScene else { return }
+    if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+      appDelegate.window = self.window
+      appDelegate.registerPluginsIfNeeded()
+    }
+  }
+
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    for context in URLContexts {
+      let url = context.url
+      if url.scheme == "dailyfox" {
+        continue
+      }
+      if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+        _ = appDelegate.application(
+          UIApplication.shared,
+          open: url,
+          options: [:]
+        )
+      }
+    }
   }
 }

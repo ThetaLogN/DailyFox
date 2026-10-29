@@ -22,7 +22,10 @@ import 'widgets/countdown_header.dart';
 import 'widgets/badge_unlock_dialog.dart';
 import 'widgets/coffee_dialog.dart';
 import 'widgets/photo_field.dart';
+// import 'widgets/soundtrack_field.dart';
+// import 'widgets/voice_memo_field.dart';
 import '../helpers/photo_helper.dart';
+import '../helpers/audio_helper.dart';
 import 'badges_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -46,10 +49,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   /// le foto già salvate non vengono toccate.
   final ValueNotifier<bool> _showPhotoField = ValueNotifier(true);
 
+  /// Preferenza `show_soundtrack_field` per abilitare/disabilitare la canzone del giorno.
+  // final ValueNotifier<bool> _showSoundtrackField = ValueNotifier(true);
+
+  /// Preferenza `show_voice_memo_field` per abilitare/disabilitare il memo vocale.
+  // final ValueNotifier<bool> _showVoiceMemoField = ValueNotifier(true);
+
+  /// Canzone del giorno
+  String? _songTitle;
+
+  /// File del memo vocale del giorno
+  String? _audioFileName;
+
   /// File da cancellare a salvataggio confermato, quando la foto viene
-  /// sostituita o rimossa. Non prima: chi cambia idea senza salvare non deve
-  /// perdere quella vecchia.
+  /// sostituita o rimossa.
   String? _photoToDelete;
+
+  /// File audio da cancellare a salvataggio confermato se sostituito o rimosso.
+  String? _audioToDelete;
   bool _hasEntryToday = false;
   bool _entryLoaded = false;
   bool _isLoading = true;
@@ -205,6 +222,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final bestStreak = prefs.getInt('best_streak') ?? 0;
     await HomeSection.load();
     _showPhotoField.value = prefs.getBool('show_photo_field') ?? true;
+    // _showSoundtrackField.value = prefs.getBool('show_soundtrack_field') ?? true;
+    // _showVoiceMemoField.value = prefs.getBool('show_voice_memo_field') ?? true;
     final allEntries = await DatabaseHelper().getAllEntries();
 
     // BACKFILL BADGES: Se l'utente ha aggiornato l'app,
@@ -395,6 +414,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           _keywordController.text = _keyword;
           _photoFileName = todayEntry.photoPath;
           _photoToDelete = null;
+          _songTitle = todayEntry.songTitle;
+          _audioFileName = todayEntry.audioPath;
+          _audioToDelete = null;
           _isLoading = false;
         });
       } else {
@@ -403,6 +425,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           _todayEntry = null;
           _photoFileName = null;
           _photoToDelete = null;
+          _songTitle = null;
+          _audioFileName = null;
+          _audioToDelete = null;
           _isLoading = false;
         });
       }
@@ -430,13 +455,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     await _saveAnimationController.reverse();
 
     final entry = DiaryEntry(
-        id: _todayEntry?.id,
-        rating: _rating,
-        emoji: _emoji,
-        keyword: _keyword.trim(),
-        date: DateTime.now().toIso8601String(),
-        slancio: true,
-        photoPath: _photoFileName);
+      id: _todayEntry?.id,
+      rating: _rating,
+      emoji: _emoji,
+      keyword: _keyword.trim(),
+      date: DateTime.now().toIso8601String(),
+      slancio: true,
+      photoPath: _photoFileName,
+      songTitle: _songTitle != null && _songTitle!.trim().isNotEmpty
+          ? _songTitle!.trim()
+          : null,
+      audioPath: _audioFileName,
+    );
 
     try {
       if (_hasEntryToday && _todayEntry != null) {
@@ -454,6 +484,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         await PhotoHelper.delete(replaced);
       }
       _photoToDelete = null;
+
+      // Pulizia memo vocale orfano se sostituito o rimosso
+      final replacedAudio = _audioToDelete;
+      if (replacedAudio != null && replacedAudio != _audioFileName) {
+        await AudioHelper.delete(replacedAudio);
+      }
+      _audioToDelete = null;
 
       await WidgetService.refreshFromDatabase();
 
@@ -611,9 +648,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                     child: SwitchListTile(
                       title: Text(l10n.photoShowField),
-                      // Il sottotitolo chiarisce che la foto non è mai
-                      // richiesta: si legge proprio mentre si decide se
-                      // tenere il campo.
                       subtitle: Text(
                         l10n.photoShowFieldHint,
                         style: TextStyle(
@@ -634,6 +668,72 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   );
                 },
               ),
+              /*
+              const SizedBox(height: 16),
+              ValueListenableBuilder<bool>(
+                valueListenable: _showSoundtrackField,
+                builder: (_, bool show, __) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Theme.of(context).dividerColor),
+                    ),
+                    child: SwitchListTile(
+                      title: Text(l10n.soundtrackShowField),
+                      subtitle: Text(
+                        l10n.soundtrackShowFieldHint,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      isThreeLine: false,
+                      secondary: const Icon(Icons.music_note_outlined),
+                      value: show,
+                      activeColor: Theme.of(context).colorScheme.primary,
+                      onChanged: (value) async {
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setBool('show_soundtrack_field', value);
+                        _showSoundtrackField.value = value;
+                      },
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              ValueListenableBuilder<bool>(
+                valueListenable: _showVoiceMemoField,
+                builder: (_, bool show, __) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Theme.of(context).dividerColor),
+                    ),
+                    child: SwitchListTile(
+                      title: Text(l10n.voiceMemoShowField),
+                      subtitle: Text(
+                        l10n.voiceMemoShowFieldHint,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      isThreeLine: false,
+                      secondary: const Icon(Icons.mic_outlined),
+                      value: show,
+                      activeColor: Theme.of(context).colorScheme.primary,
+                      onChanged: (value) async {
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setBool('show_voice_memo_field', value);
+                        _showVoiceMemoField.value = value;
+                      },
+                    ),
+                  );
+                },
+              ),
+              */
               const SizedBox(height: 16),
               ValueListenableBuilder<int>(
                 valueListenable: PurchaseHelper.instance.coffeeCount,
@@ -1247,6 +1347,102 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       );
                     },
                   ),
+                  /*
+                  const SizedBox(height: 20),
+                  // Canzone del giorno (Soundtrack) — facoltativa e modulare
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _showSoundtrackField,
+                    builder: (context, showSoundtrack, _) {
+                      if (!showSoundtrack) return const SizedBox.shrink();
+                      return Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: cs.outlineVariant),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.music_note_outlined,
+                                      color: cs.onSurfaceVariant, size: 20),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    l10n.soundtrackTitle,
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w500,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              SoundtrackField(
+                                initialValue: _songTitle,
+                                onChanged: (val) {
+                                  _songTitle = val;
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  // Memo vocale — facoltativo e modulare (max 30s)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _showVoiceMemoField,
+                    builder: (context, showVoiceMemo, _) {
+                      if (!showVoiceMemo) return const SizedBox.shrink();
+                      return Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: cs.outlineVariant),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.mic_outlined,
+                                      color: cs.onSurfaceVariant, size: 20),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    l10n.voiceMemoTitle,
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w500,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              VoiceMemoField(
+                                fileName: _audioFileName,
+                                dateKey: _getDateKey(DateTime.now()),
+                                onRecorded: (recorded) => setState(() {
+                                  _audioToDelete ??= _audioFileName;
+                                  _audioFileName = recorded;
+                                }),
+                                onRemoved: () => setState(() {
+                                  _audioToDelete ??= _audioFileName;
+                                  _audioFileName = null;
+                                }),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  */
                   const SizedBox(height: 32),
                   // Save button
                   AnimatedBuilder(

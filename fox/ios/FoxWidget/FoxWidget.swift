@@ -48,6 +48,182 @@ struct SimpleEntry: TimelineEntry {
     let animationPhase: Int // 0-3 per diversi stati di "animazione"
 }
 
+// Attivo automaticamente ogni anno dal 24 ottobre al 5 novembre (inclusi)
+private var isHalloweenTheme: Bool {
+    let components = Calendar.current.dateComponents([.month, .day], from: Date())
+    guard let month = components.month, let day = components.day else { return false }
+    return (month == 10 && day >= 24) || (month == 11 && day <= 5)
+}
+
+struct WitchHatView: View {
+    let rotation: Double
+    
+    var body: some View {
+        ZStack {
+            // Ombra tesa
+            Ellipse()
+                .fill(Color.black.opacity(0.35))
+                .frame(width: 56, height: 14)
+                .offset(y: 12)
+            
+            // Tesa del cappello
+            Ellipse()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.22, green: 0.12, blue: 0.32),
+                            Color(red: 0.12, green: 0.06, blue: 0.18)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 54, height: 13)
+                .overlay(
+                    Ellipse()
+                        .stroke(Color(red: 0.45, green: 0.25, blue: 0.65).opacity(0.5), lineWidth: 0.8)
+                )
+                .offset(y: 10)
+            
+            // Cono del cappello
+            Triangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.28, green: 0.15, blue: 0.40),
+                            Color(red: 0.14, green: 0.07, blue: 0.22)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 32, height: 34)
+                .offset(y: -4)
+            
+            // Punta piegata del cappello
+            Triangle()
+                .fill(Color(red: 0.25, green: 0.13, blue: 0.36))
+                .frame(width: 14, height: 12)
+                .rotationEffect(.degrees(38))
+                .offset(x: 6, y: -18)
+            
+            // Fascia arancione Halloween
+            Capsule()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.55, blue: 0.1),
+                            Color(red: 0.85, green: 0.35, blue: 0.05)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .frame(width: 28, height: 5)
+                .offset(y: 8)
+            
+            // Fibbia dorata
+            RoundedRectangle(cornerRadius: 1.5)
+                .stroke(Color(red: 1.0, green: 0.82, blue: 0.25), lineWidth: 1.8)
+                .frame(width: 7, height: 6)
+                .offset(y: 8)
+        }
+        .rotationEffect(.degrees(rotation * 0.6))
+    }
+}
+
+struct MiniPumpkinView: View {
+    let rating: Int
+    let animationPhase: Int
+    
+    private var glowColor: Color {
+        rating >= 5
+            ? Color(red: 1.0, green: 0.88, blue: 0.25)
+            : Color(red: 0.9, green: 0.55, blue: 0.15)
+    }
+    
+    private var glowOpacity: Double {
+        let base = rating >= 7 ? 0.95 : 0.65
+        return animationPhase % 2 == 0 ? base : base * 0.75
+    }
+    
+    var body: some View {
+        ZStack {
+            // Bagliore esterno zucca
+            if rating >= 6 {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [Color.orange.opacity(0.35 * glowOpacity), Color.clear],
+                            center: .center,
+                            startRadius: 2,
+                            endRadius: 22
+                        )
+                    )
+                    .frame(width: 44, height: 44)
+            }
+            
+            // Ombra a terra
+            Ellipse()
+                .fill(Color.black.opacity(0.35))
+                .frame(width: 28, height: 8)
+                .offset(y: 11)
+            
+            // Picciolo verde
+            Capsule()
+                .fill(Color(red: 0.25, green: 0.48, blue: 0.2))
+                .frame(width: 4, height: 7)
+                .rotationEffect(.degrees(-12))
+                .offset(x: 1, y: -11)
+            
+            // Lobi laterali della zucca
+            Ellipse()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.95, green: 0.45, blue: 0.08),
+                            Color(red: 0.78, green: 0.30, blue: 0.04)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 28, height: 21)
+            
+            // Lobo centrale della zucca
+            Ellipse()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 1.0, green: 0.55, blue: 0.12),
+                            Color(red: 0.85, green: 0.36, blue: 0.05)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 16, height: 22)
+            
+            // Occhi intagliati a triangolo
+            HStack(spacing: 5) {
+                Triangle()
+                    .fill(glowColor.opacity(glowOpacity))
+                    .frame(width: 5, height: 5)
+                Triangle()
+                    .fill(glowColor.opacity(glowOpacity))
+                    .frame(width: 5, height: 5)
+            }
+            .offset(y: -2)
+            
+            // Bocca intagliata della zucca
+            Capsule()
+                .fill(glowColor.opacity(glowOpacity))
+                .frame(width: 11, height: 3)
+                .offset(y: 5)
+        }
+    }
+}
+
 struct AnimeFoxView: View {
     let rating: Int
     let animationPhase: Int
@@ -104,27 +280,11 @@ struct AnimeFoxView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                // Particelle naturali per rating alto (meno kawaii)
-                if rating >= 8 {
-                    ForEach(0..<4, id: \.self) { index in
-                        let xOffset: CGFloat = index % 2 == 0 ? -30.0 * CGFloat(index + 1) : 25.0 * CGFloat(index)
-                        let yOffset: CGFloat = index < 2 ? -25.0 : 30.0
-                        Circle()
-                            .fill(Color.yellow.opacity(0.3))
-                            .frame(width: 3, height: 3)
-                            .offset(
-                                x: xOffset,
-                                y: yOffset
-                            )
-                            .opacity(animationPhase % 2 == index % 2 ? 0.6 : 0.2)
-                    }
-                }
-                
                 // Corpo principale della volpe
                 ZStack {
                     // Ombra
                     Ellipse()
-                        .fill(Color.black.opacity(0.15))
+                        .fill(Color.black.opacity(isHalloweenTheme ? 0.35 : 0.15))
                         .frame(width: 105, height: 80)
                         .offset(y: 5)
                     
@@ -226,6 +386,12 @@ struct AnimeFoxView: View {
                     }
                     .offset(y: -42)
                     
+                    // Cappello da strega di Halloween sopra la testa
+                    if isHalloweenTheme {
+                        WitchHatView(rotation: earRotation)
+                            .offset(y: -46)
+                    }
+                    
                     // Faccia
                     VStack(spacing: 6) {
                         // Occhi
@@ -311,6 +477,12 @@ struct AnimeFoxView: View {
                         .frame(width: 20, height: 14)
                         .rotationEffect(.degrees(tailPosition))
                         .offset(x: -58, y: 20)
+                }
+                
+                // Mini zucca di Halloween accanto alla volpe
+                if isHalloweenTheme {
+                    MiniPumpkinView(rating: rating, animationPhase: animationPhase)
+                        .offset(x: 44, y: 26)
                 }
             }
             .frame(height: 140) // Aumentato per dare più spazio senza i cuori
@@ -446,25 +618,57 @@ struct AnimeMouth: View {
                     .frame(width: 10, height: 2)
             case 7...8:
                 // BOCCA TRISTE PER FELICE (curva verso il basso)
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: 0))
-                    path.addCurve(to: CGPoint(x: 14, y: 0),
-                                 control1: CGPoint(x: 3, y: 4),
-                                 control2: CGPoint(x: 11, y: 4))
+                ZStack {
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: 0))
+                        path.addCurve(to: CGPoint(x: 14, y: 0),
+                                     control1: CGPoint(x: 3, y: 4),
+                                     control2: CGPoint(x: 11, y: 4))
+                    }
+                    .stroke(Color.black, lineWidth: 2)
+                    .frame(width: 14, height: 4)
+                    
+                    if isHalloweenTheme {
+                        HStack(spacing: 6) {
+                            Triangle()
+                                .fill(Color.white)
+                                .frame(width: 3, height: 3.5)
+                                .rotationEffect(.degrees(180))
+                            Triangle()
+                                .fill(Color.white)
+                                .frame(width: 3, height: 3.5)
+                                .rotationEffect(.degrees(180))
+                        }
+                        .offset(y: 1.5)
+                    }
                 }
-                .stroke(Color.black, lineWidth: 2)
-                .frame(width: 14, height: 4)
                 .scaleEffect(animationPhase % 2 == 0 ? 1.1 : 1.0)
             case 9...10:
                 // BOCCA TRISTE GRANDE PER MOLTO FELICE (curva verso il basso)
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: 0))
-                    path.addCurve(to: CGPoint(x: 18, y: 0),
-                                 control1: CGPoint(x: 4, y: 6),
-                                 control2: CGPoint(x: 14, y: 6))
+                ZStack {
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: 0))
+                        path.addCurve(to: CGPoint(x: 18, y: 0),
+                                     control1: CGPoint(x: 4, y: 6),
+                                     control2: CGPoint(x: 14, y: 6))
+                    }
+                    .stroke(Color.black, lineWidth: 2.5)
+                    .frame(width: 18, height: 6)
+                    
+                    if isHalloweenTheme {
+                        HStack(spacing: 8) {
+                            Triangle()
+                                .fill(Color.white)
+                                .frame(width: 3.5, height: 4)
+                                .rotationEffect(.degrees(180))
+                            Triangle()
+                                .fill(Color.white)
+                                .frame(width: 3.5, height: 4)
+                                .rotationEffect(.degrees(180))
+                        }
+                        .offset(y: 2)
+                    }
                 }
-                .stroke(Color.black, lineWidth: 2.5)
-                .frame(width: 18, height: 6)
                 .scaleEffect(animationPhase % 2 == 0 ? 1.15 : 1.0)
             default:
                 Capsule()
@@ -514,22 +718,106 @@ struct FoxWidgetBackground: View {
     let rating: Int
     
     var body: some View {
-        RadialGradient(
-            colors: backgroundColors(for: rating),
-            center: .center,
-            startRadius: 20,
-            endRadius: 150
-        )
-        .overlay(
-            LinearGradient(
-                colors: [Color.white.opacity(0.1), Color.clear, Color.white.opacity(0.05)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+        ZStack {
+            RadialGradient(
+                colors: backgroundColors(for: rating),
+                center: .center,
+                startRadius: 20,
+                endRadius: 150
             )
-        )
+            
+            if isHalloweenTheme {
+                // Luna piena stregata in alto a destra
+                ZStack {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    Color(red: 1.0, green: 0.88, blue: 0.45).opacity(rating >= 7 ? 0.35 : 0.18),
+                                    Color.clear
+                                ],
+                                center: .center,
+                                startRadius: 6,
+                                endRadius: 34
+                            )
+                        )
+                        .frame(width: 68, height: 68)
+                    
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 1.0, green: 0.96, blue: 0.80),
+                                    Color(red: 0.98, green: 0.82, blue: 0.45)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 26, height: 26)
+                }
+                .offset(x: 48, y: -48)
+                
+                // Collina notturna sul fondo
+                Ellipse()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.10, green: 0.05, blue: 0.16),
+                                Color(red: 0.05, green: 0.02, blue: 0.09)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: 260, height: 70)
+                    .offset(y: 68)
+            } else {
+                LinearGradient(
+                    colors: [Color.white.opacity(0.1), Color.clear, Color.white.opacity(0.05)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+        }
     }
     
     private func backgroundColors(for rating: Int) -> [Color] {
+        if isHalloweenTheme {
+            switch rating {
+            case 1...2: return [
+                Color(red: 0.18, green: 0.14, blue: 0.26),
+                Color(red: 0.12, green: 0.09, blue: 0.18),
+                Color(red: 0.07, green: 0.05, blue: 0.11)
+            ]
+            case 3...4: return [
+                Color(red: 0.24, green: 0.15, blue: 0.34),
+                Color(red: 0.15, green: 0.09, blue: 0.23),
+                Color(red: 0.09, green: 0.05, blue: 0.14)
+            ]
+            case 5...6: return [
+                Color(red: 0.30, green: 0.16, blue: 0.42),
+                Color(red: 0.19, green: 0.10, blue: 0.28),
+                Color(red: 0.11, green: 0.06, blue: 0.17)
+            ]
+            case 7...8: return [
+                Color(red: 0.38, green: 0.18, blue: 0.46),
+                Color(red: 0.24, green: 0.11, blue: 0.32),
+                Color(red: 0.13, green: 0.06, blue: 0.19)
+            ]
+            case 9...10: return [
+                Color(red: 0.46, green: 0.21, blue: 0.50),
+                Color(red: 0.29, green: 0.12, blue: 0.35),
+                Color(red: 0.15, green: 0.06, blue: 0.21)
+            ]
+            default: return [
+                Color(red: 0.30, green: 0.16, blue: 0.42),
+                Color(red: 0.19, green: 0.10, blue: 0.28),
+                Color(red: 0.11, green: 0.06, blue: 0.17)
+            ]
+            }
+        }
+        
         switch rating {
         case 1...2: return [
             Color(red: 0.9, green: 0.85, blue: 0.8),
