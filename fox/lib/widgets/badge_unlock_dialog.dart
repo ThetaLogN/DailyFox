@@ -7,6 +7,7 @@ import 'package:confetti/confetti.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import '../helpers/badge_helper.dart';
+import '../helpers/haptic_helper.dart';
 import '../models/badge.dart';
 
 class BadgeUnlockDialog extends StatefulWidget {
@@ -60,6 +61,7 @@ class _BadgeUnlockDialogState extends State<BadgeUnlockDialog>
     _controller.forward();
     Future.delayed(const Duration(milliseconds: 200), () {
       if (mounted) {
+        FoxHaptics.celebration();
         _confettiController.play();
       }
     });

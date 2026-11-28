@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../models/diary_entry.dart';
 import '../helpers/database_helper.dart';
+import '../helpers/rating_palette.dart';
 
 /// Card statistica singola riutilizzabile.
 class _StatCard extends StatelessWidget {
@@ -19,9 +20,14 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0,
+      color: cs.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
+      ),
       child: SizedBox(
         width: 120,
         height: 160,
@@ -30,14 +36,22 @@ class _StatCard extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 24),
-              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(height: 10),
               Text(
                 value,
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: 26,
                   fontWeight: FontWeight.bold,
                   color: color,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 4),
@@ -46,7 +60,7 @@ class _StatCard extends StatelessWidget {
                 style: TextStyle(
                   // Segue il tema: il grigio fisso spariva sul fondo notturno.
                   fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: cs.onSurfaceVariant,
                   fontWeight: FontWeight.w500,
                 ),
                 textAlign: TextAlign.center,
@@ -69,6 +83,8 @@ class StatsCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return FutureBuilder<List<DiaryEntry>>(
       future: DatabaseHelper().getAllEntries(),
@@ -93,6 +109,10 @@ class StatsCards extends StatelessWidget {
             ? 0
             : entries.map((e) => e.rating).reduce((a, b) => a > b ? a : b);
 
+        final avgColor = entries.isNotEmpty
+            ? RatingPalette.of(context, avg.round())
+            : RatingPalette.of(context, 8);
+
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
@@ -104,7 +124,7 @@ class StatsCards extends StatelessWidget {
                     child: _StatCard(
                       title: l10n.valutazioni,
                       icon: Icons.star_rounded,
-                      color: Colors.blue,
+                      color: cs.primary,
                       value: snapshot.hasData ? '$total' : '--',
                     ),
                   ),
@@ -113,7 +133,7 @@ class StatsCards extends StatelessWidget {
                     child: _StatCard(
                       title: l10n.media,
                       icon: Icons.trending_up,
-                      color: Colors.green,
+                      color: avgColor,
                       value: snapshot.hasData && entries.isNotEmpty
                           ? avg.toStringAsFixed(1)
                           : '--',
@@ -128,7 +148,9 @@ class StatsCards extends StatelessWidget {
                     child: _StatCard(
                       title: l10n.thisM,
                       icon: Icons.calendar_month,
-                      color: Colors.orange,
+                      color: isDark
+                          ? const Color(0xFFEAA854)
+                          : const Color(0xFFD98A2B),
                       value: snapshot.hasData ? '$thisMonth' : '--',
                     ),
                   ),
@@ -137,7 +159,9 @@ class StatsCards extends StatelessWidget {
                     child: _StatCard(
                       title: l10n.best,
                       icon: Icons.emoji_events,
-                      color: Colors.purple,
+                      color: isDark
+                          ? const Color(0xFFB594E0)
+                          : const Color(0xFF8E6BBF),
                       value: snapshot.hasData && entries.isNotEmpty
                           ? '$best'
                           : '--',

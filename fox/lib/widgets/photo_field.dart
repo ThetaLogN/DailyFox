@@ -5,6 +5,7 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../helpers/photo_helper.dart';
+import '../helpers/haptic_helper.dart';
 
 /// L'immagine di una foto salvata.
 ///
@@ -114,7 +115,10 @@ class PhotoField extends StatelessWidget {
           alignment: Alignment.topRight,
           children: [
             GestureDetector(
-              onTap: () => showPhotoFullScreen(context, current),
+              onTap: () {
+                FoxHaptics.soft(intensity: 0.55);
+                showPhotoFullScreen(context, current);
+              },
               child: PhotoImage(current),
             ),
             Padding(
@@ -169,6 +173,7 @@ extension on PhotoField {
     );
 
     if (action == 'remove') {
+      FoxHaptics.warning();
       onRemoved();
       return;
     }

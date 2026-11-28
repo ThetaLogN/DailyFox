@@ -55,6 +55,205 @@ private var isHalloweenTheme: Bool {
     return (month == 10 && day >= 24) || (month == 11 && day <= 5)
 }
 
+// Attivo automaticamente ogni anno dal 1° dicembre al 6 gennaio (inclusi)
+private var isChristmasTheme: Bool {
+    let components = Calendar.current.dateComponents([.month, .day], from: Date())
+    guard let month = components.month, let day = components.day else { return false }
+    return month == 12 || (month == 1 && day <= 6)
+}
+
+struct SantaHatView: View {
+    let rotation: Double
+    
+    var body: some View {
+        ZStack {
+            // Ombra morbida sotto il bordo del cappello
+            Ellipse()
+                .fill(Color.black.opacity(0.28))
+                .frame(width: 50, height: 11)
+                .offset(y: 12)
+            
+            // Cono principale rosso velluto
+            Triangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.92, green: 0.16, blue: 0.20),
+                            Color(red: 0.68, green: 0.08, blue: 0.12)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 36, height: 32)
+                .offset(x: -1, y: -3)
+            
+            // Punta morbida piegata verso destra
+            Triangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.86, green: 0.13, blue: 0.17),
+                            Color(red: 0.65, green: 0.07, blue: 0.11)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 18, height: 16)
+                .rotationEffect(.degrees(52))
+                .offset(x: 10, y: -13)
+            
+            // Pon-pon bianco soffice sulla punta
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            Color.white,
+                            Color(red: 0.91, green: 0.94, blue: 0.98)
+                        ],
+                        center: .topLeading,
+                        startRadius: 1,
+                        endRadius: 9
+                    )
+                )
+                .frame(width: 11, height: 11)
+                .shadow(color: Color.black.opacity(0.18), radius: 1.5, x: 0, y: 1)
+                .offset(x: 18, y: -10)
+            
+            // Bordo soffice in pelliccia bianca sulla fronte
+            Capsule()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color.white,
+                            Color(red: 0.92, green: 0.94, blue: 0.97)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 44, height: 10)
+                .overlay(
+                    Capsule()
+                        .stroke(Color(red: 0.82, green: 0.86, blue: 0.92), lineWidth: 0.6)
+                )
+                .offset(y: 9)
+        }
+        .rotationEffect(.degrees(rotation * 0.55))
+    }
+}
+
+struct MiniChristmasTreeView: View {
+    let rating: Int
+    let animationPhase: Int
+    
+    private var glowOpacity: Double {
+        let base = rating >= 7 ? 0.95 : 0.65
+        return animationPhase % 2 == 0 ? base : base * 0.72
+    }
+    
+    var body: some View {
+        ZStack {
+            // Alone caldo attorno all'alberello per giornate positive
+            if rating >= 6 {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Color(red: 1.0, green: 0.85, blue: 0.35).opacity(0.32 * glowOpacity),
+                                Color.clear
+                            ],
+                            center: .center,
+                            startRadius: 2,
+                            endRadius: 24
+                        )
+                    )
+                    .frame(width: 46, height: 46)
+                    .offset(y: -4)
+            }
+            
+            // Ombra sulla neve
+            Ellipse()
+                .fill(Color(red: 0.15, green: 0.25, blue: 0.38).opacity(0.35))
+                .frame(width: 26, height: 7)
+                .offset(y: 15)
+            
+            // Tronco in legno
+            RoundedRectangle(cornerRadius: 1.5)
+                .fill(Color(red: 0.45, green: 0.27, blue: 0.15))
+                .frame(width: 6, height: 8)
+                .offset(y: 11)
+            
+            // Balza inferiore del pino
+            Triangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.13, green: 0.52, blue: 0.30),
+                            Color(red: 0.07, green: 0.35, blue: 0.20)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 28, height: 16)
+                .offset(y: 2)
+            
+            // Balza centrale del pino
+            Triangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.16, green: 0.58, blue: 0.34),
+                            Color(red: 0.09, green: 0.40, blue: 0.23)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 22, height: 14)
+                .offset(y: -5)
+            
+            // Balza superiore del pino
+            Triangle()
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.20, green: 0.64, blue: 0.38),
+                            Color(red: 0.11, green: 0.45, blue: 0.26)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: 16, height: 12)
+                .offset(y: -12)
+            
+            // Palline luminose sull'albero
+            Circle()
+                .fill(Color(red: 0.95, green: 0.22, blue: 0.25))
+                .frame(width: 3.8, height: 3.8)
+                .offset(x: -5, y: 4)
+            Circle()
+                .fill(Color(red: 1.0, green: 0.84, blue: 0.28).opacity(glowOpacity))
+                .frame(width: 3.6, height: 3.6)
+                .offset(x: 5, y: 1)
+            Circle()
+                .fill(Color(red: 0.95, green: 0.22, blue: 0.25))
+                .frame(width: 3.4, height: 3.4)
+                .offset(x: -2, y: -5)
+            
+            // Stellina dorata in punta
+            StarShape()
+                .fill(Color(red: 1.0, green: 0.86, blue: 0.28))
+                .frame(width: 10, height: 10)
+                .shadow(color: Color(red: 1.0, green: 0.85, blue: 0.30).opacity(glowOpacity), radius: 3)
+                .offset(y: -19)
+        }
+    }
+}
+
 struct WitchHatView: View {
     let rotation: Double
     
@@ -284,7 +483,7 @@ struct AnimeFoxView: View {
                 ZStack {
                     // Ombra
                     Ellipse()
-                        .fill(Color.black.opacity(isHalloweenTheme ? 0.35 : 0.15))
+                        .fill(Color.black.opacity((isHalloweenTheme || isChristmasTheme) ? 0.30 : 0.15))
                         .frame(width: 105, height: 80)
                         .offset(y: 5)
                     
@@ -386,10 +585,13 @@ struct AnimeFoxView: View {
                     }
                     .offset(y: -42)
                     
-                    // Cappello da strega di Halloween sopra la testa
+                    // Cappello stagionale sopra la testa (Halloween o Natale)
                     if isHalloweenTheme {
                         WitchHatView(rotation: earRotation)
                             .offset(y: -46)
+                    } else if isChristmasTheme {
+                        SantaHatView(rotation: earRotation)
+                            .offset(y: -45)
                     }
                     
                     // Faccia
@@ -479,10 +681,13 @@ struct AnimeFoxView: View {
                         .offset(x: -58, y: 20)
                 }
                 
-                // Mini zucca di Halloween accanto alla volpe
+                // Elemento stagionale accanto alla volpe (zucca a Halloween, alberello a Natale)
                 if isHalloweenTheme {
                     MiniPumpkinView(rating: rating, animationPhase: animationPhase)
                         .offset(x: 44, y: 26)
+                } else if isChristmasTheme {
+                    MiniChristmasTreeView(rating: rating, animationPhase: animationPhase)
+                        .offset(x: 45, y: 22)
                 }
             }
             .frame(height: 140) // Aumentato per dare più spazio senza i cuori
@@ -714,8 +919,79 @@ struct StarShape: Shape {
     }
 }
 
+struct SnowfallView: View {
+    let animationPhase: Int
+    
+    private struct Flake {
+        let x: CGFloat      // 0..1 frazione larghezza
+        let y: CGFloat      // 0..1 frazione altezza cielo
+        let size: CGFloat
+        let opacity: Double
+        let isCrystal: Bool
+    }
+    
+    private let flakes: [Flake] = [
+        Flake(x: 0.10, y: 0.12, size: 5.0, opacity: 0.88, isCrystal: true),
+        Flake(x: 0.22, y: 0.42, size: 3.0, opacity: 0.65, isCrystal: false),
+        Flake(x: 0.15, y: 0.72, size: 3.8, opacity: 0.75, isCrystal: false),
+        Flake(x: 0.34, y: 0.18, size: 2.8, opacity: 0.55, isCrystal: false),
+        Flake(x: 0.46, y: 0.08, size: 4.2, opacity: 0.80, isCrystal: false),
+        Flake(x: 0.60, y: 0.22, size: 3.2, opacity: 0.60, isCrystal: false),
+        Flake(x: 0.74, y: 0.14, size: 5.2, opacity: 0.85, isCrystal: true),
+        Flake(x: 0.88, y: 0.36, size: 3.6, opacity: 0.78, isCrystal: false),
+        Flake(x: 0.82, y: 0.66, size: 4.4, opacity: 0.82, isCrystal: false),
+        Flake(x: 0.28, y: 0.60, size: 2.6, opacity: 0.50, isCrystal: false),
+        Flake(x: 0.68, y: 0.52, size: 2.8, opacity: 0.58, isCrystal: false),
+        Flake(x: 0.92, y: 0.76, size: 3.0, opacity: 0.68, isCrystal: false),
+        Flake(x: 0.06, y: 0.48, size: 3.4, opacity: 0.72, isCrystal: false),
+        Flake(x: 0.52, y: 0.34, size: 2.5, opacity: 0.48, isCrystal: false)
+    ]
+    
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height * 0.82 // resta sopra la collina innevata
+            let step = CGFloat(animationPhase % 8) / 8.0
+            
+            ZStack {
+                ForEach(0..<flakes.count, id: \.self) { idx in
+                    let flake = flakes[idx]
+                    let rawY = (flake.y + step).truncatingRemainder(dividingBy: 1.0)
+                    let sway = CGFloat(sin(Double(animationPhase + idx) * 0.9)) * 3.5
+                    let posX = flake.x * w + sway
+                    let posY = rawY * h + 4
+                    
+                    if flake.isCrystal {
+                        ZStack {
+                            Capsule()
+                                .fill(Color.white.opacity(flake.opacity))
+                                .frame(width: flake.size * 1.3, height: 1.2)
+                            Capsule()
+                                .fill(Color.white.opacity(flake.opacity))
+                                .frame(width: flake.size * 1.3, height: 1.2)
+                                .rotationEffect(.degrees(60))
+                            Capsule()
+                                .fill(Color.white.opacity(flake.opacity))
+                                .frame(width: flake.size * 1.3, height: 1.2)
+                                .rotationEffect(.degrees(120))
+                        }
+                        .position(x: posX, y: posY)
+                    } else {
+                        Circle()
+                            .fill(Color.white.opacity(flake.opacity))
+                            .frame(width: flake.size, height: flake.size)
+                            .shadow(color: Color.white.opacity(0.35), radius: 1.5)
+                            .position(x: posX, y: posY)
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct FoxWidgetBackground: View {
     let rating: Int
+    var animationPhase: Int = 0
     
     var body: some View {
         ZStack {
@@ -772,6 +1048,24 @@ struct FoxWidgetBackground: View {
                     )
                     .frame(width: 260, height: 70)
                     .offset(y: 68)
+            } else if isChristmasTheme {
+                // Nevicata soffice su tutto il cielo invernale
+                SnowfallView(animationPhase: animationPhase)
+                
+                // Collina soffice innevata sul fondo
+                Ellipse()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.95, green: 0.98, blue: 1.0),
+                                Color(red: 0.80, green: 0.88, blue: 0.96)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: 260, height: 72)
+                    .offset(y: 68)
             } else {
                 LinearGradient(
                     colors: [Color.white.opacity(0.1), Color.clear, Color.white.opacity(0.05)],
@@ -783,6 +1077,41 @@ struct FoxWidgetBackground: View {
     }
     
     private func backgroundColors(for rating: Int) -> [Color] {
+        if isChristmasTheme {
+            switch rating {
+            case 1...2: return [
+                Color(red: 0.14, green: 0.20, blue: 0.30),
+                Color(red: 0.09, green: 0.14, blue: 0.22),
+                Color(red: 0.05, green: 0.09, blue: 0.15)
+            ]
+            case 3...4: return [
+                Color(red: 0.15, green: 0.24, blue: 0.36),
+                Color(red: 0.10, green: 0.17, blue: 0.27),
+                Color(red: 0.06, green: 0.11, blue: 0.19)
+            ]
+            case 5...6: return [
+                Color(red: 0.16, green: 0.28, blue: 0.42),
+                Color(red: 0.11, green: 0.20, blue: 0.32),
+                Color(red: 0.07, green: 0.13, blue: 0.22)
+            ]
+            case 7...8: return [
+                Color(red: 0.17, green: 0.33, blue: 0.46),
+                Color(red: 0.11, green: 0.23, blue: 0.35),
+                Color(red: 0.07, green: 0.15, blue: 0.24)
+            ]
+            case 9...10: return [
+                Color(red: 0.18, green: 0.38, blue: 0.48),
+                Color(red: 0.12, green: 0.26, blue: 0.37),
+                Color(red: 0.07, green: 0.16, blue: 0.26)
+            ]
+            default: return [
+                Color(red: 0.16, green: 0.28, blue: 0.42),
+                Color(red: 0.11, green: 0.20, blue: 0.32),
+                Color(red: 0.07, green: 0.13, blue: 0.22)
+            ]
+            }
+        }
+        
         if isHalloweenTheme {
             switch rating {
             case 1...2: return [
@@ -858,7 +1187,11 @@ struct FoxWidgetEntryView: View {
     
     var body: some View {
         ZStack {
-            FoxWidgetBackground(rating: entry.rating)
+            if #available(iOS 17.0, *) {
+                EmptyView()
+            } else {
+                FoxWidgetBackground(rating: entry.rating, animationPhase: entry.animationPhase)
+            }
             AnimeFoxView(rating: entry.rating, animationPhase: entry.animationPhase)
         }
         .widgetURL(URL(string: "dailyfox://open"))
@@ -873,11 +1206,11 @@ struct FoxWidget: Widget {
             if #available(iOS 17.0, *) {
                 FoxWidgetEntryView(entry: entry)
                     .containerBackground(for: .widget) {
-                        FoxWidgetBackground(rating: entry.rating)
+                        FoxWidgetBackground(rating: entry.rating, animationPhase: entry.animationPhase)
                     }
             } else {
                 FoxWidgetEntryView(entry: entry)
-                    .background(FoxWidgetBackground(rating: entry.rating))
+                    .background(FoxWidgetBackground(rating: entry.rating, animationPhase: entry.animationPhase))
             }
         }
         .configurationDisplayName("DailyFox🦊")

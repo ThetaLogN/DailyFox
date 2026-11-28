@@ -14,6 +14,8 @@ import '../helpers/streak_helper.dart';
 import '../helpers/review_helper.dart';
 import '../helpers/purchase_helper.dart';
 import '../helpers/home_sections.dart';
+import '../helpers/rating_palette.dart';
+import '../helpers/haptic_helper.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:intl/intl.dart';
 import 'widgets/streak_card.dart';
@@ -344,6 +346,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   void _showStreakCelebration() {
     final l10n = AppLocalizations.of(context)!;
+    FoxHaptics.celebration();
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -451,6 +454,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       _showValidationError();
       return;
     }
+    FoxHaptics.soft(intensity: 0.55);
     await _saveAnimationController.forward();
     await _saveAnimationController.reverse();
 
@@ -475,6 +479,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         await DatabaseHelper().insertEntry(entry);
       }
 
+      FoxHaptics.saveSuccess();
       await _updateStreak();
 
       // Solo ora la foto precedente è davvero orfana: cancellarla prima del
@@ -518,6 +523,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         );
       }
     } catch (e) {
+      FoxHaptics.error();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -627,6 +633,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       // e segue il tema invece di un blu fisso.
                       activeColor: Theme.of(context).colorScheme.primary,
                       onChanged: (value) async {
+                        FoxHaptics.rigid(intensity: 0.65);
                         final prefs = await SharedPreferences.getInstance();
                         themeNotifier.value =
                             value ? ThemeMode.dark : ThemeMode.light;
@@ -660,6 +667,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       value: show,
                       activeColor: Theme.of(context).colorScheme.primary,
                       onChanged: (value) async {
+                        FoxHaptics.rigid(intensity: 0.65);
                         final prefs = await SharedPreferences.getInstance();
                         await prefs.setBool('show_photo_field', value);
                         _showPhotoField.value = value;
@@ -765,6 +773,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   void _showValidationError() {
     final l10n = AppLocalizations.of(context)!;
+    FoxHaptics.warning();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -787,10 +796,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   // ── Helpers ──────────────────────────────────────────────────
 
   Color _getRatingColor(int rating) {
-    if (rating <= 3) return Colors.red;
-    if (rating <= 5) return Colors.orange;
-    if (rating <= 7) return Colors.yellow[700]!;
-    return Colors.green;
+    return RatingPalette.of(context, rating);
   }
 
   String _getRatingText(int rating) {
@@ -869,6 +875,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   Widget _buildStatusHeader() {
     final l10n = AppLocalizations.of(context)!;
+    final headerColor = _hasEntryToday
+        ? RatingPalette.solidOf(_rating)
+        : Theme.of(context).colorScheme.primary;
     return GestureDetector(
       onTap: () {
         // Al rientro ricarichiamo slancio ed entry, che possono essere
@@ -886,21 +895,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: _hasEntryToday
-                ? [
-                    _getRatingColor(_rating).withValues(alpha: 0.8),
-                    _getRatingColor(_rating).withValues(alpha: 0.6),
-                  ]
-                : [
-                    Colors.blue.withValues(alpha: 0.8),
-                    Colors.blue.withValues(alpha: 0.6),
-                  ],
+            colors: [
+              headerColor.withValues(alpha: 0.85),
+              headerColor.withValues(alpha: 0.65),
+            ],
           ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: (_hasEntryToday ? _getRatingColor(_rating) : Colors.blue)
-                  .withValues(alpha: 0.3),
+              color: headerColor.withValues(alpha: 0.3),
               blurRadius: 12,
               offset: const Offset(0, 6),
             ),
@@ -1087,25 +1090,46 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           const SizedBox(height: 20),
                           Row(
                             children: [
-                              Text(
-                                '$_rating',
-                                style: TextStyle(
-                                  fontSize: 48,
-                                  fontWeight: FontWeight.bold,
-                                  color: _getRatingColor(_rating),
+                              SizedBox(
+                                width: 64,
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  transitionBuilder: (child, animation) =>
+                                      ScaleTransition(
+                                    scale: animation,
+                                    child: FadeTransition(
+                                      opacity: animation,
+                                      child: child,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$_rating',
+                                    key: ValueKey<int>(_rating),
+                                    style: TextStyle(
+                                      fontSize: 48,
+                                      fontWeight: FontWeight.bold,
+                                      color: _getRatingColor(_rating),
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 16),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      _getRatingText(_rating),
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w500,
-                                        color: _getRatingColor(_rating),
+                                    AnimatedSwitcher(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      child: Text(
+                                        _getRatingText(_rating),
+                                        key: ValueKey<String>(
+                                            _getRatingText(_rating)),
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w500,
+                                          color: _getRatingColor(_rating),
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -1125,9 +1149,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                         max: 10,
                                         divisions: 9,
                                         onChanged: (value) {
-                                          setState(() {
-                                            _rating = value.toInt();
-                                          });
+                                          final nextRating = value.toInt();
+                                          if (nextRating != _rating) {
+                                            FoxHaptics.ratingTick(nextRating);
+                                            setState(() {
+                                              _rating = nextRating;
+                                            });
+                                          }
                                         },
                                       ),
                                     ),
@@ -1153,7 +1181,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           Row(
                             children: [
                               const Icon(Icons.mood,
-                                  color: Colors.amber, size: 28),
+                                  color: Color(0xFFD98A2B), size: 28),
                               const SizedBox(width: 12),
                               Text(
                                 l10n.emojiCardTitle,
@@ -1165,8 +1193,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           ),
                           const SizedBox(height: 16),
                           GestureDetector(
-                            onTap: () => setState(
-                                () => _showEmojiPicker = !_showEmojiPicker),
+                            onTap: () {
+                              FoxHaptics.soft(intensity: 0.6);
+                              setState(
+                                  () => _showEmojiPicker = !_showEmojiPicker);
+                            },
                             child: Container(
                               width: 80,
                               height: 80,
@@ -1176,9 +1207,18 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 border: Border.all(color: cs.outline, width: 2),
                               ),
                               child: Center(
-                                child: Text(
-                                  _emoji,
-                                  style: const TextStyle(fontSize: 40),
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  transitionBuilder: (child, animation) =>
+                                      ScaleTransition(
+                                    scale: animation,
+                                    child: child,
+                                  ),
+                                  child: Text(
+                                    _emoji,
+                                    key: ValueKey<String>(_emoji),
+                                    style: const TextStyle(fontSize: 40),
+                                  ),
                                 ),
                               ),
                             ),
@@ -1203,6 +1243,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 borderRadius: BorderRadius.circular(12),
                                 child: EmojiPicker(
                                   onEmojiSelected: (category, emoji) {
+                                    FoxHaptics.rigid(intensity: 0.75);
                                     setState(() {
                                       _emoji = emoji.emoji;
                                       _showEmojiPicker = false;
@@ -1243,8 +1284,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.keyboard,
-                                  color: Colors.blue, size: 28),
+                              Icon(Icons.keyboard,
+                                  color: cs.primary, size: 28),
                               const SizedBox(width: 12),
                               Text(
                                 l10n.keywordCardTitle,

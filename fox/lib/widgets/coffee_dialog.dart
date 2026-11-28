@@ -4,6 +4,7 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../helpers/purchase_helper.dart';
+import '../helpers/haptic_helper.dart';
 
 /// Dialog "offri un caffè allo sviluppatore".
 ///
@@ -32,6 +33,7 @@ class _CoffeeDialogState extends State<CoffeeDialog> {
 
   void _onStatusChanged() {
     if (_purchases.status.value == CoffeeStatus.thanks) {
+      FoxHaptics.celebration();
       _confettiController.play();
     }
   }

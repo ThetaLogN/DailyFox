@@ -5,6 +5,8 @@ import '../models/diary_entry.dart';
 import '../helpers/database_helper.dart';
 import '../helpers/photo_helper.dart';
 import '../helpers/audio_helper.dart';
+import '../helpers/rating_palette.dart';
+import '../helpers/haptic_helper.dart';
 import 'widgets/photo_field.dart';
 // import 'widgets/soundtrack_field.dart';
 // import 'widgets/voice_memo_field.dart';
@@ -145,6 +147,7 @@ class _CalendarPageState extends State<CalendarPage> {
   /// anche quando si cambia mese.
   void _onDayPageChanged(int index) {
     if (_isJumpingPage) return;
+    FoxHaptics.soft(intensity: 0.45);
     final day = _dayForPageIndex(index);
     setState(() {
       _selectedDay = day;
@@ -168,10 +171,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Color _getRatingColor(int rating) {
-    if (rating <= 3) return Colors.red;
-    if (rating <= 5) return Colors.orange;
-    if (rating <= 7) return Colors.yellow[700]!;
-    return Colors.green;
+    return RatingPalette.of(context, rating);
   }
 
   String _getRatingText(int rating) {
@@ -307,105 +307,124 @@ class _CalendarPageState extends State<CalendarPage> {
                             const SizedBox(height: 8),
                             Row(
                               children: [
-                                Expanded(
-                                  child: Slider(
-                                    value: selectedRating.toDouble(),
-                                    min: 1,
-                                    max: 10,
-                                    divisions: 9,
-                                    label: '$selectedRating',
-                                    // Segue il colore del voto, come il
-                                    // riquadro accanto: qui il colore è
-                                    // informativo e non un comando.
-                                    activeColor:
-                                        _getRatingColor(selectedRating),
-                                    thumbColor: _getRatingColor(selectedRating),
-                                    onChanged: (value) {
-                                      setStateDialog(() {
-                                        selectedRating = value.round();
-                                      });
-                                    },
-                                  ),
-                                ),
-                                Container(
-                                  width: 50,
-                                  height: 50,
-                                  decoration: BoxDecoration(
-                                    color: _getRatingColor(selectedRating),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      '$selectedRating',
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
+                                  Expanded(
+                                    child: Slider(
+                                      value: selectedRating.toDouble(),
+                                      min: 1,
+                                      max: 10,
+                                      divisions: 9,
+                                      label: '$selectedRating',
+                                      // Segue il colore del voto, come il
+                                      // riquadro accanto: qui il colore è
+                                      // informativo e non un comando.
+                                      activeColor:
+                                          _getRatingColor(selectedRating),
+                                      thumbColor:
+                                          _getRatingColor(selectedRating),
+                                      onChanged: (value) {
+                                        final nextRating = value.round();
+                                        if (nextRating != selectedRating) {
+                                          FoxHaptics.ratingTick(nextRating);
+                                          setStateDialog(() {
+                                            selectedRating = nextRating;
+                                          });
+                                        }
+                                      },
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Emoji
-                            Text(
-                              l10n.emojiLabel,
-                              style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w500),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                GestureDetector(
-                                  onTap: () {
-                                    setStateDialog(() {
-                                      showEmojiPicker = !showEmojiPicker;
-                                    });
-                                  },
-                                  child: Container(
-                                    width: 60,
-                                    height: 60,
+                                  Container(
+                                    width: 50,
+                                    height: 50,
                                     decoration: BoxDecoration(
-                                      color: theme
-                                          .colorScheme.surfaceContainerHighest,
+                                      color:
+                                          RatingPalette.solidOf(selectedRating),
                                       borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                          color:
-                                              theme.colorScheme.outlineVariant),
                                     ),
                                     child: Center(
-                                      child: Text(
-                                        selectedEmoji,
-                                        style: const TextStyle(fontSize: 30),
+                                      child: AnimatedSwitcher(
+                                        duration:
+                                            const Duration(milliseconds: 160),
+                                        transitionBuilder: (child, animation) =>
+                                            ScaleTransition(
+                                          scale: animation,
+                                          child: child,
+                                        ),
+                                        child: Text(
+                                          '$selectedRating',
+                                          key: ValueKey<int>(selectedRating),
+                                          style: const TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
 
-                            const SizedBox(height: 8),
-
-                            if (showEmojiPicker)
-                              Container(
-                                height: 250,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                      color: theme.colorScheme.outlineVariant),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: EmojiPicker(
-                                    onEmojiSelected: (category, emoji) {
+                              // Emoji
+                              Text(
+                                l10n.emojiLabel,
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w500),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  GestureDetector(
+                                    onTap: () {
+                                      FoxHaptics.soft(intensity: 0.6);
                                       setStateDialog(() {
-                                        selectedEmoji = emoji.emoji;
-                                        showEmojiPicker = false;
+                                        showEmojiPicker = !showEmojiPicker;
                                       });
                                     },
+                                    child: Container(
+                                      width: 60,
+                                      height: 60,
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme
+                                            .surfaceContainerHighest,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                            color: theme
+                                                .colorScheme.outlineVariant),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          selectedEmoji,
+                                          style: const TextStyle(fontSize: 30),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 8),
+
+                              if (showEmojiPicker)
+                                Container(
+                                  height: 250,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                        color:
+                                            theme.colorScheme.outlineVariant),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: EmojiPicker(
+                                      onEmojiSelected: (category, emoji) {
+                                        FoxHaptics.rigid(intensity: 0.75);
+                                        setStateDialog(() {
+                                          selectedEmoji = emoji.emoji;
+                                          showEmojiPicker = false;
+                                        });
+                                      },
                                     config: Config(
                                       height: 256,
                                       checkPlatformCompatibility: true,
@@ -630,6 +649,7 @@ class _CalendarPageState extends State<CalendarPage> {
       } else {
         await DatabaseHelper().insertEntry(entry);
       }
+      FoxHaptics.saveSuccess();
       await _loadEntries();
       // Anche una modifica fatta da qui cambia la media: senza questa chiamata
       // la volpe e il widget restavano fermi all'ultimo salvataggio dalla home.
@@ -644,6 +664,7 @@ class _CalendarPageState extends State<CalendarPage> {
         );
       }
     } catch (e) {
+      FoxHaptics.error();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -874,11 +895,11 @@ class _CalendarPageState extends State<CalendarPage> {
                     width: 70,
                     height: 70,
                     decoration: BoxDecoration(
-                      color: _getRatingColor(entry.rating),
+                      color: RatingPalette.solidOf(entry.rating),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: _getRatingColor(entry.rating)
+                          color: RatingPalette.solidOf(entry.rating)
                               .withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
@@ -1100,6 +1121,7 @@ class _CalendarPageState extends State<CalendarPage> {
                           },
                           onDaySelected: (selectedDay, focusedDay) {
                             if (!isSameDay(_selectedDay, selectedDay)) {
+                              FoxHaptics.selection();
                               setState(() {
                                 _selectedDay = selectedDay;
                                 _focusedDay = focusedDay;
@@ -1115,6 +1137,7 @@ class _CalendarPageState extends State<CalendarPage> {
                             }
                           },
                           onPageChanged: (focusedDay) {
+                            FoxHaptics.soft(intensity: 0.45);
                             setState(() {
                               _focusedDay = focusedDay;
                             });

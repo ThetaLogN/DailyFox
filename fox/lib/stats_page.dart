@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../helpers/database_helper.dart';
 import '../helpers/home_sections.dart';
+import '../helpers/haptic_helper.dart';
 import '../models/diary_entry.dart';
 
 class StatsPage extends StatefulWidget {
@@ -36,6 +37,7 @@ class _StatsPageState extends State<StatsPage> {
   }
 
   Future<void> _setInHome(HomeSection section, bool value) async {
+    FoxHaptics.rigid(intensity: 0.65);
     await HomeSection.setEnabled(section, value);
     setState(() {
       value ? _inHome.add(section) : _inHome.remove(section);

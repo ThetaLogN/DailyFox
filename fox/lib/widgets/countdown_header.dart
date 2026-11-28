@@ -32,6 +32,7 @@ class CountdownHeader extends StatelessWidget {
               color: Colors.white,
               fontSize: 24,
               fontWeight: FontWeight.bold,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
         ),
@@ -134,10 +135,8 @@ class CountdownHeader extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       _buildTimeUnit(hours.toString().padLeft(2, '0'), 'Ore'),
-                      _buildTimeUnit(
-                          minutes.toString().padLeft(2, '0'), 'Min'),
-                      _buildTimeUnit(
-                          seconds.toString().padLeft(2, '0'), 'Sec'),
+                      _buildTimeUnit(minutes.toString().padLeft(2, '0'), 'Min'),
+                      _buildTimeUnit(seconds.toString().padLeft(2, '0'), 'Sec'),
                     ],
                   ),
                 ],
